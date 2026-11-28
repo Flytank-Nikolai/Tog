@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lillebanen" />
+  <title>Lillebanen & Storbanen</title>
+  <style>
+    :root {
+      --bg-sky: #7cc6fe;
+      --bg-grass: #55a630;
+      --panel: rgba(255, 255, 255, 0.94);
+      --panel-dark: #1e293b;
+      --accent: #f59e0b;
+      --accent-dark: #d97706;
+      --blue: #2563eb;
+      --green: #16a34a;
+      --red: #dc2626;
+      --purple: #7c3aed;
+      --text: #0f172a;
+      --shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Roboto, sans-serif;
+      background: #38bdf8;
+      color: var(--text);
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay Screens */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: env(safe-area-inset-top, 16px) 20px env(safe-area-inset-bottom, 16px);
+      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 55%, #86efac 56%, #22c55e 100%);
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .title-card {
+      background: var(--panel);
+      border-radius: 28px;
+      padding: 24px 28px;
+      max-width: 820px;
+      width: 100%;
+      box-shadow: var(--shadow);
+      border: 4px solid #fff;
+      text-align: center;
+    }
+
+    .game-logo {
+      font-size: clamp(28px, 4.5vw, 48px);
+      font-weight: 900;
+      margin: 0 0 6px;
+      color: #0f172a;
+      letter-spacing: -0.5px;
+    }
+
+    .game-sub {
+      font-size: clamp(14px, 2vw, 18px);
+      color: #475569;
+      margin: 0 0 20px;
+      font-weight: 600;
+    }
+
+    .track-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 720px) {
+      .track-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .track-card {
+      border: none;
+      border-radius: 22px;
+      padding: 16px 14px;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 168px;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.22);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      position: relative;
+      text-align: center;
+    }
+
+    .track-card:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.22);
+    }
+
+    .track-1 { background: linear-gradient(135deg, #22c55e, #15803d); }
+    .track-2 { background: linear-gradient(135deg, #f59e0b, #b45309); }
+    .track-3 { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+
+    .track-icon {
+      font-size: 40px;
+      margin-bottom: 4px;
+    }
+
+    .track-age {
+      background: rgba(255,255,255,0.25);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .track-name {
+      font-size: 19px;
+      font-weight: 900;
+      margin: 0 0 4px;
+    }
+
+    .track-desc {
+      font-size: 13px;
+      opacity: 0.95;
+      line-height: 1.25;
+      margin-bottom: 8px;
+    }
+
+    .track-stats {
+      font-size: 13px;
+      font-weight: 800;
+      background: rgba(0,0,0,0.22);
+      padding: 4px 10px;
+      border-radius: 10px;
+    }
+
+    .bottom-menu-bar {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-pill {
+      border: none;
+      border-radius: 18px;
+      padding: 14px 22px;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.2);
+      transition: transform 0.1s;
+    }
+
+    .btn-pill:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+    }
+
+    .btn-remise { background: #8b5cf6; color: #fff; }
+    .btn-sound { background: #e2e8f0; color: #0f172a; }
+
+    /* Discrete Adult Reset Gear */
+    #adultGearBtn {
+      position: absolute;
+      top: max(14px, env(safe-area-inset-top, 14px));
+      right: 16px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.45);
+      color: rgba(15,23,42,0.45);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+    }
+
+    /* HUD during gameplay */
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top, 10px));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      background: rgba(255,255,255,0.94);
+      border: 3px solid #fff;
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-btn:active { transform: scale(0.95); }
+
+    .mission-banner {
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 18px;
+      font-size: clamp(14px, 2vw, 18px);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.22);
+      border: 2px solid rgba(255,255,255,0.25);
+      pointer-events: auto;
+    }
+
+    .hud-bottom {
+      position: absolute;
+      bottom: max(14px, env(safe-area-inset-bottom, 14px));
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .control-pad {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+      background: rgba(255,255,255,0.88);
+      padding: 10px;
+      border-radius: 24px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      border: 3px solid #fff;
+    }
+
+    .big-ctrl {
+      min-width: 74px;
+      height: 74px;
+      border-radius: 18px;
+      border: none;
+      font-size: 28px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.22);
+    }
+
+    .big-ctrl span {
+      font-size: 11px;
+      font-weight: 800;
+      margin-top: 2px;
+      letter-spacing: 0.3px;
+    }
+
+    .big-ctrl:active, .big-ctrl.active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.22);
+    }
+
+    .ctrl-rev { background: #64748b; }
+    .ctrl-stop { background: #ef4444; }
+    .ctrl-go { background: #22c55e; }
+    .ctrl-fast { background: #f59e0b; }
+    .ctrl-horn { background: #3b82f6; }
+    .ctrl-dig { background: #ea580c; min-width: 96px; }
+    .ctrl-switch { background: #8b5cf6; min-width: 92px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 40;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 26px;
+      padding: 22px 24px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+
+    .remise-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .item-card {
+      border-radius: 18px;
+      padding: 12px 10px;
+      border: 3px solid #e2e8f0;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .item-card.unlocked {
+      border-color: #22c55e;
+      background: #f0fdf4;
+    }
+
+    .item-card.selected {
+      border-color: #2563eb;
+      background: #eff6ff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+    }
+
+    .item-card.locked {
+      opacity: 0.65;
+      cursor: default;
+    }
+
+    /* PIN Pad */
+    .pin-display {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 12px;
+      background: #f1f5f9;
+      padding: 10px 20px;
+      border-radius: 16px;
+      margin: 12px auto;
+      width: 210px;
+      min-height: 56px;
+    }
+
+    .pin-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 74px);
+      gap: 10px;
+      justify-content: center;
+      margin: 12px 0;
+    }
+
+    .pin-btn {
+      height: 62px;
+      border-radius: 16px;
+      border: none;
+      background: #e2e8f0;
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+      cursor: pointer;
+    }
+
+    .pin-btn:active { background: #cbd5e1; }
+
+    .reset-option-btn {
+      width: 100%;
+      padding: 14px;
+      margin: 6px 0;
+      border-radius: 16px;
+      border: none;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+    }
+
+    /* Toast feedback */
+    #toast {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #16a34a;
+      color: #fff;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 18px;
+      font-weight: 900;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      z-index: 35;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(4px);
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Start Screen -->
+  <div id="startScreen" class="screen">
+    <button id="adultGearBtn" title="Forældreindstillinger" aria-label="Forældreindstillinger">⚙️</button>
+
+    <div class="title-card">
+      <div style="font-size:44px; margin-bottom:2px;">🚂🚜🛤️</div>
+      <h1 class="game-logo">Lillebanen &amp; Storbanen</h1>
+      <p class="game-sub">Vælg dit spor – tryk, grav, læs og kør toget i mål!</p>
+
+      <div class="track-grid">
+        <button class="track-card track-1" onclick="startTrack(1)">
+          <div class="track-age">2–5 ÅR • FRI LEG</div>
+          <div class="track-icon">🚂</div>
+          <div class="track-name">Spor 1: Lillebanen</div>
+          <div class="track-desc">Kør rundt, fløjt i hornet, skift spor og læs vognene under siloen.</div>
+          <div class="track-stats" id="statTrack1">⭐ 0 stjerner • Bane 1</div>
+        </button>
+
+        <button class="track-card track-2" onclick="startTrack(2)">
+          <div class="track-age">5–7 ÅR • GRAV &amp; LÆS</div>
+          <div class="track-icon">🚜</div>
+          <div class="track-name">Spor 2: Byggepladsen</div>
+          <div class="track-desc">Brug gravemaskinen til at fylde vognene og kør lasten til stationen.</div>
+          <div class="track-stats" id="statTrack2">⭐ 0 stjerner • Bane 1</div>
+        </button>
+
+        <button class="track-card track-3" onclick="startTrack(3)">
+          <div class="track-age">8+ ÅR • EKSPRES</div>
+          <div class="track-icon">🚄</div>
+          <div class="track-name">Spor 3: Ekspres-Mester</div>
+          <div class="track-desc">Ranger flere farvede vogne, styr sporskifter og tank energi undervejs!</div>
+          <div class="track-stats" id="statTrack3">⭐ 0 stjerner • Bane 1</div>
+        </button>
+      </div>
+
+      <div class="bottom-menu-bar">
+        <button class="btn-pill btn-remise" onclick="openRemise()">🏠 Remisen (<span id="unlockCount">2</span>/8)</button>
+        <button class="btn-pill btn-sound" id="menuSoundBtn" onclick="toggleMute()">🔊 Lyd: TIL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gameplay HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-group">
+        <button class="hud-btn" onclick="goHome()">🏠 Hjem</button>
+        <button class="hud-btn" id="hudTrackBadge">Spor 1 • Bane 1</button>
+      </div>
+
+      <div class="mission-banner" id="missionBanner">
+        <span id="missionIcon">🎯</span>
+        <span id="missionText">Kør hen under siloen og hent last!</span>
+      </div>
+
+      <div class="hud-group">
+        <button class="hud-btn" id="hudStars">⭐ 0</button>
+        <button class="hud-btn" id="hudSoundBtn" onclick="toggleMute()">🔊</button>
+      </div>
+    </div>
+
+    <div id="toast">Godt klaret! ⭐</div>
+
+    <div class="hud-bottom">
+      <!-- Left controls: Train speed & horn -->
+      <div class="control-pad">
+        <button class="big-ctrl ctrl-rev" id="btnRev" onclick="setSpeed(-1)">◀<span>BAK</span></button>
+        <button class="big-ctrl ctrl-stop" id="btnStop" onclick="setSpeed(0)">⏹<span>STOP</span></button>
+        <button class="big-ctrl ctrl-go active" id="btnGo" onclick="setSpeed(1)">▶<span>KØR</span></button>
+        <button class="big-ctrl ctrl-fast" id="btnFast" onclick="setSpeed(2)">⏩<span>HURTIG</span></button>
+        <button class="big-ctrl ctrl-horn" onclick="blowHorn()">📣<span>FLØJT</span></button>
+      </div>
+
+      <!-- Right controls: Switch & Excavator -->
+      <div class="control-pad">
+        <button class="big-ctrl ctrl-switch" id="btnSwitch" onclick="toggleNextSwitch()">🔀<span>SPORSKIFTE</span></button>
+        <button class="big-ctrl ctrl-dig" id="btnDig" onclick="triggerExcavator()">🚜<span>GRAV / LÆS</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Remise (Collection) Modal -->
+  <div id="remiseModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 style="margin:0 0 4px; font-size:28px;">🏠 Remisen – Dine Toge &amp; Vogne</h2>
+      <p style="margin:0 0 12px; color:#475569; font-weight:600;">Saml stjerner på banerne for at låse nye maskiner op! Tryk på et oplåst tog for at køre med det.</p>
+      <div class="remise-grid" id="remiseGrid"></div>
+      <button class="btn-pill btn-sound" onclick="closeModals()">Luk Remisen</button>
+    </div>
+  </div>
+
+  <!-- Stage Complete Modal -->
+  <div id="stageModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:480px;">
+      <div style="font-size:56px; margin-bottom:4px;">🎉🚂⭐</div>
+      <h2 id="stageTitle" style="margin:0 0 8px; font-size:30px;">Bane klaret!</h2>
+      <p id="stageSub" style="margin:0 0 16px; font-size:17px; color:#334155; font-weight:600;">Du fik 3 nye stjerner!</p>
+      <div id="newUnlockBanner" class="hidden" style="background:#fef3c7; border:3px solid #f59e0b; border-radius:18px; padding:12px; margin-bottom:16px; font-weight:800; color:#92400e;"></div>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn-pill btn-sound" onclick="goHome()">🏠 Til forsiden</button>
+        <button class="btn-pill" style="background:#22c55e; color:#fff;" onclick="nextStage()">Næste bane ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Adult PIN Modal -->
+  <div id="pinModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:400px;">
+      <h2 style="margin:0 0 4px;">🔒 Voksen-område</h2>
+      <p style="margin:0 0 8px; color:#475569; font-size:14px;">Indtast 4-cifret kode for nulstilling</p>
+      <div class="pin-display" id="pinDisplay">____</div>
+      <div id="pinHint" style="min-height:22px; font-size:14px; font-weight:700; color:#2563eb;"></div>
+
+      <div class="pin-grid">
+        <button class="pin-btn" onclick="pinPress('1')">1</button>
+        <button class="pin-btn" onclick="pinPress('2')">2</button>
+        <button class="pin-btn" onclick="pinPress('3')">3</button>
+        <button class="pin-btn" onclick="pinPress('4')">4</button>
+        <button class="pin-btn" onclick="pinPress('5')">5</button>
+        <button class="pin-btn" onclick="pinPress('6')">6</button>
+        <button class="pin-btn" onclick="pinPress('7')">7</button>
+        <button class="pin-btn" onclick="pinPress('8')">8</button>
+        <button class="pin-btn" onclick="pinPress('9')">9</button>
+        <button class="pin-btn" style="background:#fee2e2; color:#991b1b; font-size:15px;" onclick="pinClear()">Slet</button>
+        <button class="pin-btn" onclick="pinPress('0')">0</button>
+        <button class="pin-btn" style="background:#dbeafe; color:#1e40af; font-size:14px;" onclick="showPinHint()">Glemt kode?</button>
+      </div>
+
+      <button class="btn-pill btn-sound" style="margin-top:8px;" onclick="closeModals()">Annuller</button>
+    </div>
+  </div>
+
+  <!-- Adult Reset Options Modal -->
+  <div id="resetModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:440px;">
+      <h2 style="margin:0 0 6px;">🛠️ Nulstil fremskridt</h2>
+      <p style="margin:0 0 14px; color:#475569; font-size:15px;">Vælg om du vil nulstille ét enkelt spor eller hele spillet:</p>
+
+      <button class="reset-option-btn" style="background:#16a34a;" onclick="resetSingleTrack(1)">Nulstil kun Spor 1 (Lillebanen)</button>
+      <button class="reset-option-btn" style="background:#d97706;" onclick="resetSingleTrack(2)">Nulstil kun Spor 2 (Byggepladsen)</button>
+      <button class="reset-option-btn" style="background:#2563eb;" onclick="resetSingleTrack(3)">Nulstil kun Spor 3 (Ekspres-Mester)</button>
+
+      <hr style="margin:14px 0; border:none; border-top:2px solid #e2e8f0;" />
+
+      <div id="fullResetBox">
+        <button class="reset-option-btn" style="background:#dc2626;" onclick="askFullResetConfirm()">⚠️ Nulstil HELE spillet (alle spor + Remisen)</button>
+      </div>
+      <div id="fullResetConfirm" class="hidden" style="background:#fef2f2; border:2px solid #dc2626; border-radius:16px; padding:12px;">
+        <p style="margin:0 0 10px; font-weight:800; color:#991b1b;">Er du helt sikker? Alle stjerner og oplåste toge slettes.</p>
+        <button class="reset-option-btn" style="background:#991b1b;" onclick="executeFullReset()">Ja, slet alt nu</button>
+      </div>
+
+      <button class="btn-pill btn-sound" style="margin-top:12px;" onclick="closeModals()">Luk</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   1. SAVE STATE & COLLECTION (localStorage)
+   ========================================================================== */
+const STORAGE_KEY = 'lillebanen_storbanen_save_v1';
+
+const REMISE_ITEMS = [
+  { id: 'steam_red', name: 'Rødt Damptog', icon: '🚂', color: '#dc2626', cab: '#1e293b', starsReq: 0, desc: 'Klassisk damptog med stor fløjte' },
+  { id: 'work_yellow', name: 'Gult Arbejdstog', icon: '🚜', color: '#eab308', cab: '#334155', starsReq: 0, desc: 'Stærkt diesel-arbejdstog' },
+  { id: 'express_blue', name: 'Blåt Lyntog', icon: '🚄', color: '#2563eb', cab: '#0f172a', starsReq: 3, desc: 'Hurtigt eksprestog' },
+  { id: 'fire_train', name: 'Brandvæsen-tog', icon: '🚒', color: '#ef4444', cab: '#f8fafc', starsReq: 6, desc: 'Med blink og redningsvogn' },
+  { id: 'forest_green', name: 'Skov-lokomotiv', icon: '🌲', color: '#16a34a', cab: '#78350f', starsReq: 10, desc: 'Bygget til tunge træstammer' },
+  { id: 'ice_cream', name: 'Is-ekspressen', icon: '🍦', color: '#ec4899', cab: '#fef08a', starsReq: 15, desc: 'Spreder glæde på hele banen' },
+  { id: 'arctic_plow', name: 'Arktisk Sneplov', icon: '❄️', color: '#06b6d4', cab: '#1e3a8a', starsReq: 21, desc: 'Klarer sne og vinterbaner' },
+  { id: 'gold_master', name: 'Guld-Mestertog', icon: '👑', color: '#f59e0b', cab: '#7c2d12', starsReq: 28, desc: 'Det sejeste tog i Remisen!' }
+];
+
+function defaultSave() {
+  return {
+    muted: false,
+    selectedTrain: 'steam_red',
+    tracks: {
+      1: { stage: 1, stars: 0 },
+      2: { stage: 1, stars: 0 },
+      3: { stage: 1, stars: 0 }
+    }
+  };
+}
+
+let saveData = loadSave();
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultSave();
+    const parsed = JSON.parse(raw);
+    return {
+      ...defaultSave(),
+      ...parsed,
+      tracks: {
+        1: { stage: 1, stars: 0, ...(parsed.tracks && parsed.tracks[1]) },
+        2: { stage: 1, stars: 0, ...(parsed.tracks && parsed.tracks[2]) },
+        3: { stage: 1, stars: 0, ...(parsed.tracks && parsed.tracks[3]) }
+      }
+    };
+  } catch (e) {
+    return defaultSave();
+  }
+}
+
+function persistSave() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+  } catch (e) {}
+  updateMenuUI();
+}
+
+function getTotalStars() {
+  return (saveData.tracks[1].stars || 0) + (saveData.tracks[2].stars || 0) + (saveData.tracks[3].stars || 0);
+}
+
+/* ==========================================================================
+   2. WEB AUDIO API SYNTHESIZER (100% Offline, No External Files)
+   ========================================================================== */
+let audioCtx = null;
+
+function ensureAudio() {
+  if (saveData.muted) return null;
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function playTone(freq, duration, type = 'sine', gainVal = 0.15, slideTo = null) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+  gain.gain.setValueAtTime(gainVal, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + duration);
+}
+
+function blowHorn() {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  // Two-tone train whistle
+  playTone(587.33, 0.35, 'triangle', 0.18);
+  playTone(739.99, 0.35, 'triangle', 0.14);
+  setTimeout(() => {
+    playTone(587.33, 0.48, 'triangle', 0.18);
+    playTone(739.99, 0.48, 'triangle', 0.14);
+  }, 220);
+  spawnSmoke(train.x, train.y - 36, 8, '#ffffff');
+}
+
+function playSwitchSound() {
+  playTone(240, 0.08, 'square', 0.12, 420);
+}
+
+function playDigSound() {
+  playTone(130, 0.18, 'sawtooth', 0.14, 75);
+  setTimeout(() => playTone(190, 0.16, 'triangle', 0.12, 310), 140);
+}
+
+function playLoadSound() {
+  playTone(330, 0.12, 'sine', 0.16, 520);
+  setTimeout(() => playTone(523.25, 0.18, 'triangle', 0.16), 90);
+}
+
+function playSuccessFanfare() {
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach((n, i) => {
+    setTimeout(() => playTone(n, 0.28, 'triangle', 0.18), i * 110);
+  });
+}
+
+function playGentleBoop() {
+  playTone(280, 0.18, 'sine', 0.15, 190);
+}
+
+/* ==========================================================================
+   3. GAME ENGINE & WORLD STATE
+   ========================================================================== */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let W = 1024, H = 768;
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+const THEMES = [
+  { name: 'Solskinsengen', skyTop: '#38bdf8', skyBot: '#bae6fd', ground: '#4ade80', groundDark: '#22c55e', tree: '#15803d', snow: false },
+  { name: 'Grusgraven', skyTop: '#60a5fa', skyBot: '#fde68a', ground: '#eab308', groundDark: '#ca8a04', tree: '#92400e', snow: false },
+  { name: 'Vinterlandet', skyTop: '#1e3a8a', skyBot: '#bae6fd', ground: '#f1f5f9', groundDark: '#cbd5e1', tree: '#0f766e', snow: true },
+  { name: 'Skovbanen', skyTop: '#0284c7', skyBot: '#a7f3d0', ground: '#16a34a', groundDark: '#166534', tree: '#064e3b', snow: false }
+];
+
+const CARGO_TYPES = [
+  { id: 'gravel', name: 'Grus', color: '#94a3b8', icon: '🪨' },
+  { id: 'coal', name: 'Kul', color: '#1e293b', icon: '⬛' },
+  { id: 'wood', name: 'Træ', color: '#b45309', icon: '🪵' },
+  { id: 'gold', name: 'Guld', color: '#f59e0b', icon: '🟨' }
+];
+
+let currentTrack = 1;
+let gameActive = false;
+let lastTime = 0;
+let smokeTimer = 0;
+let chugTimer = 0;
+
+// World objects
+let train = {
+  s: 0.05,         // normalized progress 0..1 along active path
+  speedMode: 1,    // -1 reverse, 0 stop, 1 normal, 2 fast
+  energy: 100,     // used in track 3
+  wagons: [],      // array of { targetCargo, loadedCargo }
+  x: 0, y: 0, angle: 0,
+  bounceTimer: 0
+};
+
+let switches = [];       // track switches
+let stations = [];       // loading zones, fuel zone, destination
+let excavator = {
+  x: 0, y: 0,
+  armAngle: -0.6,
+  bucketOpen: 0,
+  animState: 'idle', // idle | digging | lifting | dumping
+  animT: 0,
+  holdingCargo: null
+};
+
+let particles = [];
+let sceneryProps = [];
+let stageMeta = {
+  theme: THEMES[0],
+  switchCount: 0,
+  delivered: 0,
+  goalCount: 1,
+  completed: false
+};
+
+/* ==========================================================================
+   4. LEVEL GENERATOR (Track 1, 2, 3 with Infinite Stages)
+   ========================================================================== */
+function buildStage(trackNum, stageNum) {
+  currentTrack = trackNum;
+  const themeIdx = Math.floor((stageNum - 1) / 2) % THEMES.length;
+  const theme = THEMES[themeIdx];
+
+  particles = [];
+  stations = [];
+  switches = [];
+
+  // Create scenic trees/hills
+  sceneryProps = [];
+  for (let i = 0; i < 14; i++) {
+    sceneryProps.push({
+      rx: 0.06 + ((i * 0.073) % 0.88),
+      ry: i % 2 === 0 ? 0.19 + (i % 3) * 0.03 : 0.78 + (i % 2) * 0.05,
+      size: 18 + (i % 4) * 6,
+      kind: i % 5 === 0 ? 'pond' : 'tree'
+    });
+  }
+
+  // Determine wagons based on track
+  let wagonCount = trackNum === 1 ? 2 : (trackNum === 2 ? 2 + (stageNum % 2) : 3);
+  const wagons = [];
+  for (let i = 0; i < wagonCount; i++) {
+    const c = CARGO_TYPES[(stageNum + i) % CARGO_TYPES.length];
+    wagons.push({
+      targetCargo: c,
+      loadedCargo: null
+    });
+  }
+
+  train = {
+    s: 0.08,
+    speedMode: 1,
+    energy: 100,
+    wagons,
+    x: 0, y: 0, angle: 0,
+    bounceTimer: 0
+  };
+  updateSpeedButtons();
+
+  // Setup switches (1 for Track 1, 2 for Track 2, 3 for Track 3)
+  const numSwitches = trackNum === 1 ? 1 : (trackNum === 2 ? 2 : 3);
+  for (let i = 0; i < numSwitches; i++) {
+    switches.push({
+      id: i,
+      sPos: 0.28 + i * 0.24,
+      state: (i + stageNum) % 2 // 0 = Main line, 1 = Siding
+    });
+  }
+
+  // Setup stations along the loop
+  // 1) Silo / Excavator loading zone on siding 0
+  stations.push({
+    type: 'loader',
+    sPos: 0.36,
+    branch: 1, // siding
+    cargo: wagons[0].targetCargo,
+    label: 'LÆSSEPLADS'
+  });
+
+  // 2) Secondary loader for Track 2 & 3
+  if (trackNum >= 2) {
+    stations.push({
+      type: 'loader',
+      sPos: 0.60,
+      branch: 1,
+      cargo: wagons[1].targetCargo,
+      label: 'GRAVEMASKINE'
+    });
+  }
+
+  // 3) Energy / Fuel charger for Track 3
+  if (trackNum === 3) {
+    stations.push({
+      type: 'charger',
+      sPos: 0.80,
+      branch: 1,
+      label: 'TANKSTATION'
+    });
+  }
+
+  // 4) Destination Station on main line near end of loop
+  stations.push({
+    type: 'destination',
+    sPos: 0.90,
+    branch: 0,
+    label: 'STATION MÅL'
+  });
+
+  stageMeta = {
+    theme,
+    switchCount: 0,
+    delivered: 0,
+    goalCount: wagonCount,
+    completed: false
+  };
+
+  // Visibility of buttons per track
+  document.getElementById('btnDig').style.display = trackNum === 1 ? 'none' : 'flex';
+  document.getElementById('hudTrackBadge').textContent = `Spor ${trackNum} • Bane ${stageNum}`;
+  document.getElementById('hudStars').textContent = `⭐ ${getTotalStars()}`;
+  updateMissionText();
+}
+
+function updateMissionText() {
+  const mText = document.getElementById('missionText');
+  const mIcon = document.getElementById('missionIcon');
+  const unloaded = train.wagons.filter(w => !w.loadedCargo).length;
+
+  if (currentTrack === 3 && train.energy < 30) {
+    mIcon.textContent = '⛽';
+    mText.textContent = 'Lav energi! Kør ind på TANKSTATIONEN (sidespor 3)';
+    return;
+  }
+
+  if (unloaded > 0) {
+    if (currentTrack === 1) {
+      mIcon.textContent = '🏗️';
+      mText.textContent = `Skift spor (🔀) og kør under siloen! (${train.wagons.length - unloaded}/${train.wagons.length} læsset)`;
+    } else {
+      mIcon.textContent = '🚜';
+      mText.textContent = `Kør hen til læssepladsen og tryk GRAV / LÆS! (${train.wagons.length - unloaded}/${train.wagons.length})`;
+    }
+  } else {
+    mIcon.textContent = '🏁';
+    mText.textContent = 'Alle vogne er fulde! Kør til STATION MÅL på hovedsporet!';
+  }
+}
+
+/* ==========================================================================
+   5. TRACK GEOMETRY (Oval Loop + Dynamic Sidings)
+   ========================================================================== */
+function getTrackPoint(s, branchOverride = null) {
+  // Normalize s to 0..1
+  s = ((s % 1) + 1) % 1;
+  const cx = W * 0.5;
+  const cy = H * 0.50;
+  const rx = Math.min(W * 0.40, 460);
+  const ry = Math.min(H * 0.25, 195);
+
+  const angle = s * Math.PI * 2 - Math.PI; // start left, go clockwise
+  let x = cx + Math.cos(angle) * rx;
+  let y = cy + Math.sin(angle) * ry;
+
+  // Check if in a siding zone
+  let activeBranch = 0;
+  if (branchOverride !== null) {
+    activeBranch = branchOverride;
+  } else {
+    for (const sw of switches) {
+      if (s >= sw.sPos && s <= sw.sPos + 0.16 && sw.state === 1) {
+        activeBranch = 1;
+        break;
+      }
+    }
+  }
+
+  // Smooth siding offset outward/inward
+  if (activeBranch === 1) {
+    for (const sw of switches) {
+      if (s >= sw.sPos && s <= sw.sPos + 0.16) {
+        const localT = (s - sw.sPos) / 0.16;
+        const bump = Math.sin(localT * Math.PI);
+        const dirY = y < cy ? -1 : 1;
+        y += dirY * bump * 54;
+        break;
+      }
+    }
+  }
+
+  return { x, y, branch: activeBranch };
+}
+
+/* ==========================================================================
+   6. INTERACTIONS (Touch on Canvas + Buttons)
+   ========================================================================== */
+canvas.addEventListener('pointerdown', (e) => {
+  if (!gameActive) return;
+  ensureAudio();
+  const rect = canvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+
+  // Check if tapped near any switch
+  for (const sw of switches) {
+    const pt = getTrackPoint(sw.sPos, 0);
+    if (Math.hypot(px - pt.x, py - pt.y) < 58) {
+      sw.state = sw.state === 0 ? 1 : 0;
+      stageMeta.switchCount++;
+      playSwitchSound();
+      spawnSmoke(pt.x, pt.y, 5, '#c084fc');
+      return;
+    }
+  }
+
+  // Check if tapped near excavator / loader
+  for (const st of stations) {
+    if (st.type === 'loader') {
+      const pt = getTrackPoint(st.sPos, st.branch);
+      if (Math.hypot(px - pt.x, py - (pt.y - 45)) < 75) {
+        triggerExcavator();
+        return;
+      }
+    }
+  }
+
+  // Check if tapped on train -> blow horn!
+  if (Math.hypot(px - train.x, py - train.y) < 65) {
+    blowHorn();
+  }
+});
+
+function setSpeed(mode) {
+  ensureAudio();
+  train.speedMode = mode;
+  updateSpeedButtons();
+}
+
+function updateSpeedButtons() {
+  const map = { '-1': 'btnRev', '0': 'btnStop', '1': 'btnGo', '2': 'btnFast' };
+  Object.values(map).forEach(id => document.getElementById(id).classList.remove('active'));
+  const activeId = map[String(train.speedMode)];
+  if (activeId) document.getElementById(activeId).classList.add('active');
+}
+
+function toggleNextSwitch() {
+  ensureAudio();
+  if (!switches.length) return;
+  // Find nearest switch ahead of train
+  let best = switches[0];
+  let bestDist = 999;
+  for (const sw of switches) {
+    let diff = (sw.sPos - train.s + 1) % 1;
+    if (diff < bestDist) {
+      bestDist = diff;
+      best = sw;
+    }
+  }
+  best.state = best.state === 0 ? 1 : 0;
+  stageMeta.switchCount++;
+  playSwitchSound();
+  const pt = getTrackPoint(best.sPos, 0);
+  spawnSmoke(pt.x, pt.y, 6, '#a855f7');
+}
+
+function triggerExcavator() {
+  ensureAudio();
+  if (excavator.animState !== 'idle') return;
+  excavator.animState = 'digging';
+  excavator.animT = 0;
+  playDigSound();
+
+  // Check if train is near any loader station
+  let loadedSomething = false;
+  for (const st of stations) {
+    if (st.type !== 'loader') continue;
+    const stPt = getTrackPoint(st.sPos, st.branch);
+    const dist = Math.hypot(train.x - stPt.x, train.y - stPt.y);
+    if (dist < 110) {
+      // Load first unloaded wagon
+      const targetWagon = train.wagons.find(w => !w.loadedCargo);
+      if (targetWagon) {
+        targetWagon.loadedCargo = targetWagon.targetCargo;
+        loadedSomething = true;
+        playLoadSound();
+        spawnSmoke(stPt.x, stPt.y - 25, 12, targetWagon.targetCargo.color);
+        showToast(`Læsset ${targetWagon.targetCargo.name}! ${targetWagon.targetCargo.icon}`);
+        updateMissionText();
+      }
+    }
+  }
+
+  if (!loadedSomething && currentTrack >= 2) {
+    showToast('Kør toget tættere på læssepladsen først! 🚂', '#f59e0b');
+  }
+}
+
+/* ==========================================================================
+   7. SIMULATION UPDATE LOOP
+   ========================================================================== */
+function update(dt) {
+  if (!gameActive || stageMeta.completed) return;
+
+  // Excavator animation
+  if (excavator.animState !== 'idle') {
+    excavator.animT += dt * 2.6;
+    excavator.armAngle = -0.6 + Math.sin(excavator.animT * Math.PI) * 0.85;
+    if (excavator.animT >= 1) {
+      excavator.animState = 'idle';
+      excavator.armAngle = -0.6;
+    }
+  }
+
+  // Train speed
+  const baseSpeed = currentTrack === 1 ? 0.055 : (currentTrack === 2 ? 0.065 : 0.075);
+  let actualSpeed = baseSpeed * train.speedMode;
+
+  if (currentTrack === 3 && train.speedMode !== 0) {
+    train.energy = Math.max(0, train.energy - dt * (Math.abs(train.speedMode) * 2.4));
+    if (train.energy <= 0) {
+      actualSpeed = baseSpeed * 0.25 * Math.sign(train.speedMode);
+      updateMissionText();
+    }
+  }
+
+  const prevS = train.s;
+  train.s = (train.s + actualSpeed * dt + 1) % 1;
+
+  const pNow = getTrackPoint(train.s);
+  const pAhead = getTrackPoint(train.s + 0.006);
+  train.x = pNow.x;
+  train.y = pNow.y;
+  train.angle = Math.atan2(pAhead.y - pNow.y, pAhead.x - pNow.x);
+
+  // Steam / exhaust smoke
+  if (train.speedMode !== 0) {
+    smokeTimer += dt * Math.abs(train.speedMode);
+    if (smokeTimer > 0.16) {
+      smokeTimer = 0;
+      spawnSmoke(train.x, train.y - 24, 1, 'rgba(255,255,255,0.75)');
+    }
+    chugTimer += dt * Math.abs(train.speedMode);
+    if (chugTimer > 0.42) {
+      chugTimer = 0;
+      playTone(95, 0.05, 'triangle', 0.04);
+    }
+  }
+
+  // Check station interactions
+  for (const st of stations) {
+    const stPt = getTrackPoint(st.sPos, st.branch);
+    const dist = Math.hypot(train.x - stPt.x, train.y - stPt.y);
+
+    // Track 1: Auto-load under silo when passing!
+    if (st.type === 'loader' && currentTrack === 1 && dist < 44) {
+      const unloaded = train.wagons.find(w => !w.loadedCargo);
+      if (unloaded) {
+        unloaded.loadedCargo = unloaded.targetCargo;
+        playLoadSound();
+        spawnSmoke(stPt.x, stPt.y - 20, 12, unloaded.targetCargo.color);
+        showToast(`Siloen fyldte vognen med ${unloaded.targetCargo.name}! ${unloaded.targetCargo.icon}`);
+        updateMissionText();
+      }
+    }
+
+    // Track 3: Charger station
+    if (st.type === 'charger' && dist < 45 && train.energy < 98) {
+      train.energy = Math.min(100, train.energy + dt * 55);
+      if (Math.random() < 0.3) spawnSmoke(stPt.x, stPt.y - 20, 1, '#38bdf8');
+      updateMissionText();
+    }
+
+    // Destination check
+    if (st.type === 'destination' && dist < 46) {
+      const allLoaded = train.wagons.every(w => w.loadedCargo !== null);
+      if (allLoaded) {
+        completeCurrentStage();
+      } else if (Math.abs(prevS - st.sPos) > 0.03) {
+        playGentleBoop();
+        showToast('Husk at fylde alle vognene først! 🚜', '#f59e0b');
+      }
+    }
+  }
+
+  // Update particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt;
+    p.size += dt * 10;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function spawnSmoke(x, y, count, color) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: x + (Math.random() - 0.5) * 14,
+      y: y + (Math.random() - 0.5) * 10,
+      vx: (Math.random() - 0.5) * 28,
+      vy: -24 - Math.random() * 28,
+      size: 6 + Math.random() * 6,
+      life: 0.75 + Math.random() * 0.4,
+      color
+    });
+  }
+}
+
+/* ==========================================================================
+   8. RENDERING (60 FPS Canvas)
+   ========================================================================== */
+function render() {
+  const theme = stageMeta.theme;
+
+  // Sky & Ground background
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, theme.skyTop);
+  grad.addColorStop(0.24, theme.skyBot);
+  grad.addColorStop(0.25, theme.ground);
+  grad.addColorStop(1, theme.groundDark);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Sun / Clouds
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.arc(W * 0.88, H * 0.11, 34, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Scenery props
+  for (const prop of sceneryProps) {
+    const px = prop.rx * W;
+    const py = prop.ry * H;
+    if (prop.kind === 'pond') {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(px, py, prop.size * 1.4, prop.size * 0.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(px - 4, py, 8, 14);
+      ctx.fillStyle = theme.tree;
+      ctx.beginPath();
+      ctx.arc(px, py - 6, prop.size * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+      if (theme.snow) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px, py - 10, prop.size * 0.42, Math.PI, 0);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Draw Main Track + Siding Tracks
+  drawRailLoop(0);
+  drawSidingBranches();
+
+  // Draw Switches with huge visual direction arrows
+  for (const sw of switches) {
+    const pt = getTrackPoint(sw.sPos, 0);
+    ctx.save();
+    ctx.translate(pt.x, pt.y);
+
+    // Glow pad
+    ctx.fillStyle = sw.state === 1 ? 'rgba(168, 85, 247, 0.35)' : 'rgba(34, 197, 94, 0.35)';
+    ctx.beginPath();
+    ctx.arc(0, 0, 30, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Switch box
+    ctx.fillStyle = sw.state === 1 ? '#9333ea' : '#16a34a';
+    ctx.beginPath();
+    ctx.roundRect(-18, -18, 36, 36, 10);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#fff';
+    ctx.stroke();
+
+    // Direction arrow
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(sw.state === 1 ? '↗' : '➡', 0, 1);
+    ctx.restore();
+  }
+
+  // Draw Stations (Silos, Excavators, Charger, Destination)
+  for (const st of stations) {
+    const pt = getTrackPoint(st.sPos, st.branch);
+    drawStation(st, pt.x, pt.y);
+  }
+
+  // Draw Wagons (behind locomotive)
+  for (let i = train.wagons.length - 1; i >= 0; i--) {
+    const wS = (train.s - (i + 1) * 0.042 + 1) % 1;
+    const wp = getTrackPoint(wS);
+    const wpAhead = getTrackPoint(wS + 0.005);
+    const wAngle = Math.atan2(wpAhead.y - wp.y, wpAhead.x - wp.x);
+    drawWagon(train.wagons[i], wp.x, wp.y, wAngle);
+  }
+
+  // Draw Locomotive
+  drawLocomotive(train.x, train.y, train.angle);
+
+  // Energy bar on Track 3
+  if (currentTrack === 3) {
+    drawEnergyMeter();
+  }
+
+  // Particles
+  for (const p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawRailLoop(branch) {
+  const steps = 140;
+  // Wooden ties
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 4;
+  for (let i = 0; i < steps; i++) {
+    const s = i / steps;
+    const p1 = getTrackPoint(s, branch);
+    const p2 = getTrackPoint(s + 0.004, branch);
+    const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) + Math.PI / 2;
+    ctx.beginPath();
+    ctx.moveTo(p1.x - Math.cos(ang) * 11, p1.y - Math.sin(ang) * 11);
+    ctx.lineTo(p1.x + Math.cos(ang) * 11, p1.y + Math.sin(ang) * 11);
+    ctx.stroke();
+  }
+
+  // Steel rails
+  [-6, 6].forEach(offset => {
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const s = i / steps;
+      const p1 = getTrackPoint(s, branch);
+      const p2 = getTrackPoint(s + 0.004, branch);
+      const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) + Math.PI / 2;
+      const rx = p1.x + Math.cos(ang) * offset;
+      const ry = p1.y + Math.sin(ang) * offset;
+      if (i === 0) ctx.moveTo(rx, ry);
+      else ctx.lineTo(rx, ry);
+    }
+    ctx.stroke();
+  });
+}
+
+function drawSidingBranches() {
+  for (const sw of switches) {
+    const subSteps = 26;
+    // Ties
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 4;
+    for (let i = 0; i <= subSteps; i++) {
+      const s = sw.sPos + (i / subSteps) * 0.16;
+      const p1 = getTrackPoint(s, 1);
+      const p2 = getTrackPoint(s + 0.003, 1);
+      const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) + Math.PI / 2;
+      ctx.beginPath();
+      ctx.moveTo(p1.x - Math.cos(ang) * 10, p1.y - Math.sin(ang) * 10);
+      ctx.lineTo(p1.x + Math.cos(ang) * 10, p1.y + Math.sin(ang) * 10);
+      ctx.stroke();
+    }
+
+    // Rails
+    [-5, 5].forEach(offset => {
+      ctx.strokeStyle = sw.state === 1 ? '#9333ea' : '#64748b';
+      ctx.lineWidth = sw.state === 1 ? 4 : 3;
+      ctx.beginPath();
+      for (let i = 0; i <= subSteps; i++) {
+        const s = sw.sPos + (i / subSteps) * 0.16;
+        const p1 = getTrackPoint(s, 1);
+        const p2 = getTrackPoint(s + 0.003, 1);
+        const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) + Math.PI / 2;
+        const rx = p1.x + Math.cos(ang) * offset;
+        const ry = p1.y + Math.sin(ang) * offset;
+        if (i === 0) ctx.moveTo(rx, ry);
+        else ctx.lineTo(rx, ry);
+      }
+      ctx.stroke();
+    });
+  }
+}
+
+function drawStation(st, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  if (st.type === 'loader') {
+    // Platform & Excavator / Silo visual
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.roundRect(-34, -66, 68, 42, 12);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Animated Excavator arm
+    ctx.save();
+    ctx.translate(0, -48);
+    ctx.rotate(excavator.armAngle);
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(0, -5, 34, 10);
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(36, 0, 9, 0, Math.PI);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(currentTrack === 1 ? 'SILO' : 'GRAV', 0, -40);
+  } else if (st.type === 'charger') {
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath();
+    ctx.roundRect(-32, -62, 64, 38, 12);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('⚡ TANK', 0, -39);
+  } else if (st.type === 'destination') {
+    // Station building with checkered flag
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.roundRect(-42, -70, 84, 46, 12);
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🏁 STATION', 0, -43);
+  }
+
+  ctx.restore();
+}
+
+function drawWagon(wagon, x, y, angle) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+
+  // Coupling bar
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(16, -3, 12, 6);
+
+  // Wagon body
+  ctx.fillStyle = wagon.loadedCargo ? wagon.loadedCargo.color : '#cbd5e1';
+  ctx.beginPath();
+  ctx.roundRect(-20, -13, 40, 26, 7);
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = wagon.targetCargo.color;
+  ctx.stroke();
+
+  // Cargo indicator dot / mound
+  if (wagon.loadedCargo) {
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = wagon.targetCargo.color;
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawLocomotive(x, y, angle) {
+  const item = REMISE_ITEMS.find(i => i.id === saveData.selectedTrain) || REMISE_ITEMS[0];
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath();
+  ctx.roundRect(-24, -14, 52, 32, 10);
+  ctx.fill();
+
+  // Main loco body
+  ctx.fillStyle = item.color;
+  ctx.beginPath();
+  ctx.roundRect(-24, -16, 48, 32, 9);
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+
+  // Cab roof
+  ctx.fillStyle = item.cab;
+  ctx.beginPath();
+  ctx.roundRect(-20, -12, 20, 24, 5);
+  ctx.fill();
+
+  // Chimney & Headlight
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(12, 0, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath();
+  ctx.arc(24, -7, 3.5, 0, Math.PI * 2);
+  ctx.arc(24, 7, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawEnergyMeter() {
+  const bx = W * 0.5 - 110;
+  const by = 64;
+  ctx.fillStyle = 'rgba(15,23,42,0.8)';
+  ctx.beginPath();
+  ctx.roundRect(bx, by, 220, 22, 11);
+  ctx.fill();
+
+  const pct = Math.max(0, train.energy) / 100;
+  ctx.fillStyle = pct > 0.35 ? '#22c55e' : '#ef4444';
+  ctx.beginPath();
+  ctx.roundRect(bx + 3, by + 3, 214 * pct, 16, 8);
+  ctx.fill();
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`⚡ ENERGI: ${Math.round(train.energy)}%`, W * 0.5, by + 15);
+}
+
+/* ==========================================================================
+   9. PROGRESSION, MODALS & ADULT PIN RESET
+   ========================================================================== */
+function completeCurrentStage() {
+  if (stageMeta.completed) return;
+  stageMeta.completed = true;
+  train.speedMode = 0;
+  updateSpeedButtons();
+  playSuccessFanfare();
+
+  const beforeStars = getTotalStars();
+  const earned = currentTrack === 3 && stageMeta.switchCount <= 4 ? 3 : (currentTrack === 1 ? 2 : 3);
+
+  saveData.tracks[currentTrack].stars += earned;
+  saveData.tracks[currentTrack].stage += 1;
+  persistSave();
+
+  const afterStars = getTotalStars();
+  const newlyUnlocked = REMISE_ITEMS.filter(it => it.starsReq > beforeStars && it.starsReq <= afterStars);
+
+  document.getElementById('stageTitle').textContent = `Bane ${saveData.tracks[currentTrack].stage - 1} klaret!`;
+  document.getElementById('stageSub').textContent = `Du optjente ${earned} nye stjerner! (Total: ${afterStars} ⭐)`;
+
+  const unlockBanner = document.getElementById('newUnlockBanner');
+  if (newlyUnlocked.length > 0) {
+    unlockBanner.classList.remove('hidden');
+    unlockBanner.textContent = `🎁 NYT TOG I REMISEN: ${newlyUnlocked[0].icon} ${newlyUnlocked[0].name}!`;
+    saveData.selectedTrain = newlyUnlocked[0].id;
+    persistSave();
+  } else {
+    unlockBanner.classList.add('hidden');
+  }
+
+  document.getElementById('stageModal').classList.remove('hidden');
+}
+
+function nextStage() {
+  closeModals();
+  buildStage(currentTrack, saveData.tracks[currentTrack].stage);
+}
+
+function startTrack(trackNum) {
+  ensureAudio();
+  closeModals();
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  gameActive = true;
+  buildStage(trackNum, saveData.tracks[trackNum].stage);
+  blowHorn();
+}
+
+function goHome() {
+  gameActive = false;
+  closeModals();
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('startScreen').classList.remove('hidden');
+  updateMenuUI();
+}
+
+function openRemise() {
+  const total = getTotalStars();
+  const grid = document.getElementById('remiseGrid');
+  grid.innerHTML = '';
+
+  REMISE_ITEMS.forEach(item => {
+    const unlocked = total >= item.starsReq;
+    const selected = saveData.selectedTrain === item.id;
+    const card = document.createElement('div');
+    card.className = `item-card ${unlocked ? 'unlocked' : 'locked'} ${selected ? 'selected' : ''}`;
+    card.innerHTML = `
+      <div style="font-size:38px;">${unlocked ? item.icon : '🔒'}</div>
+      <div style="font-weight:900; font-size:15px;">${item.name}</div>
+      <div style="font-size:12px; color:#475569;">${unlocked ? (selected ? '✅ Valgt tog' : 'Tryk for at vælge') : `Kræver ${item.starsReq} ⭐`}</div>
+    `;
+    if (unlocked) {
+      card.onclick = () => {
+        saveData.selectedTrain = item.id;
+        persistSave();
+        playLoadSound();
+        openRemise();
+      };
+    }
+    grid.appendChild(card);
+  });
+
+  document.getElementById('remiseModal').classList.remove('hidden');
+}
+
+function closeModals() {
+  ['remiseModal', 'stageModal', 'pinModal', 'resetModal'].forEach(id => {
+    document.getElementById(id).classList.add('hidden');
+  });
+}
+
+function toggleMute() {
+  saveData.muted = !saveData.muted;
+  persistSave();
+}
+
+function updateMenuUI() {
+  const total = getTotalStars();
+  const unlockedCount = REMISE_ITEMS.filter(i => total >= i.starsReq).length;
+  document.getElementById('unlockCount').textContent = unlockedCount;
+
+  [1, 2, 3].forEach(t => {
+    const tr = saveData.tracks[t];
+    document.getElementById(`statTrack${t}`).textContent = `⭐ ${tr.stars} stjerner • Bane ${tr.stage}`;
+  });
+
+  document.getElementById('menuSoundBtn').textContent = saveData.muted ? '🔇 Lyd: FRA' : '🔊 Lyd: TIL';
+  document.getElementById('hudSoundBtn').textContent = saveData.muted ? '🔇' : '🔊';
+  document.getElementById('hudStars').textContent = `⭐ ${total}`;
+}
+
+let toastTimeout = null;
+function showToast(msg, bg = '#16a34a') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.background = bg;
+  el.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+/* ==========================================================================
+   10. DISCRETE ADULT PIN & RESET LOGIC (Code: 1234)
+   ========================================================================== */
+let pinBuffer = '';
+
+document.getElementById('adultGearBtn').addEventListener('click', () => {
+  pinBuffer = '';
+  document.getElementById('pinHint').textContent = '';
+  renderPinDisplay();
+  document.getElementById('pinModal').classList.remove('hidden');
+});
+
+function renderPinDisplay() {
+  const filled = '●'.repeat(pinBuffer.length);
+  const empty = '_'.repeat(4 - pinBuffer.length);
+  document.getElementById('pinDisplay').textContent = filled + empty;
+}
+
+function pinPress(digit) {
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += digit;
+  renderPinDisplay();
+  if (pinBuffer.length === 4) {
+    if (pinBuffer === '1234') {
+      closeModals();
+      document.getElementById('fullResetBox').classList.remove('hidden');
+      document.getElementById('fullResetConfirm').classList.add('hidden');
+      document.getElementById('resetModal').classList.remove('hidden');
+    } else {
+      document.getElementById('pinHint').textContent = 'Forkert kode – prøv igen';
+      setTimeout(() => {
+        pinBuffer = '';
+        renderPinDisplay();
+      }, 650);
+    }
+  }
+}
+
+function pinClear() {
+  pinBuffer = '';
+  document.getElementById('pinHint').textContent = '';
+  renderPinDisplay();
+}
+
+function showPinHint() {
+  document.getElementById('pinHint').textContent = 'Vink: Starter med 1, slutter på 4';
+}
+
+function resetSingleTrack(trackNum) {
+  saveData.tracks[trackNum] = { stage: 1, stars: 0 };
+  persistSave();
+  closeModals();
+  showToast(`Spor ${trackNum} er nulstillet til Bane 1`, '#2563eb');
+}
+
+function askFullResetConfirm() {
+  document.getElementById('fullResetBox').classList.add('hidden');
+  document.getElementById('fullResetConfirm').classList.remove('hidden');
+}
+
+function executeFullReset() {
+  localStorage.removeItem(STORAGE_KEY);
+  saveData = defaultSave();
+  persistSave();
+  closeModals();
+  showToast('Hele spillet er nulstillet', '#dc2626');
+}
+
+/* ==========================================================================
+   11. MAIN ANIMATION LOOP
+   ========================================================================== */
+function loop(ts) {
+  const dt = Math.min((ts - lastTime) / 1000, 0.05);
+  lastTime = ts;
+  update(dt);
+  if (gameActive) render();
+  requestAnimationFrame(loop);
+}
+
+updateMenuUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
